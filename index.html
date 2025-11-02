@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A Festive Surprise for You!</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    
+    <!-- AI Hand Pose Detection Libraries -->
+    <!-- These are required for gesture recognition -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-core@4.20.0/dist/tf-core.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-backend-webgl@4.20.0/dist/tf-backend-webgl.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/hand-pose-detection@2.0.1/dist/hand-pose-detection.min.js"></script>
+    
+    <style>
+        /* Custom CSS for Diya and Fire effect */
+        .diya-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+
+        .flame {
+            width: 30px;
+            height: 60px;
+            background: linear-gradient(to top, rgba(255, 102, 0, 0.9), rgba(255, 193, 7, 0.7));
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            filter: drop-shadow(0 0 10px #ffc107) drop-shadow(0 0 20px #ff6600);
+            position: relative;
+            animation: flicker 0.1s infinite alternate;
+            transform: translateY(20px);
+            z-index: 10;
+            transition: all 0.5s ease-in-out;
+        }
+
+        .diya-base {
+            width: 150px;
+            height: 50px;
+            background-color: #a0522d;
+            border-radius: 0 0 75px 75px;
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.5), inset 0 -10px 10px rgba(0, 0, 0, 0.3);
+            position: relative;
+            z-index: 20;
+        }
+
+        /* Festive Typography */
+        .festive-text {
+            font-family: 'Playfair Display', serif;
+        }
+
+        /* Puzzle-specific styles for the glow effect */
+        .puzzle-glow {
+            box-shadow: 0 0 15px rgba(255, 204, 0, 0.5);
+            transition: box-shadow 0.3s ease;
+        }
+        .puzzle-glow:focus {
+            box-shadow: 0 0 25px rgba(255, 204, 0, 0.9);
+            border-color: #fcd34d;
+        }
+
+        .gradient-button {
+            background-image: linear-gradient(to right, #fbbf24 0%, #ef4444 100%);
+            box-shadow: 0 4px 15px 0 rgba(236, 116, 149, 0.75);
+            transition: all 0.3s ease;
+        }
+        .gradient-button:hover {
+            box-shadow: 0 4px 15px 0 rgba(236, 116, 149, 0.4);
+            transform: translateY(-2px);
+        }
+        .gradient-button:disabled {
+            background-image: linear-gradient(to right, #6b7280 0%, #4b5563 100%);
+            box-shadow: none;
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        .romantic-box {
+            background-color: #8813371a; /* Pink/Maroon transparent background */
+            border: 1px solid #f9a8d4; /* Light pink border */
+            text-align: left;
+            padding: 1.5rem;
+            border-radius: 0.75rem;
+            box-shadow: 0 0 20px rgba(244, 114, 182, 0.2);
+            line-height: 1.75;
+            white-space: pre-wrap; /* Preserve formatting for the long text */
+        }
+        
+        /* New Polaroid Styling */
+        .polaroid-card {
+            background: #f7f7f7; /* White border */
+            color: #333; /* Dark text */
+            padding: 1rem;
+            padding-bottom: 2rem; /* Shorter bottom for no caption */
+            border-radius: 4px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+            transform: rotate(2deg); /* Slight tilt for effect */
+            transition: transform 0.3s ease;
+            margin-top: 1.5rem;
+            position: relative;
+            max-width: 80%; /* Ensure it doesn't take full width */
+            margin-left: auto;
+            margin-right: auto;
+            cursor: pointer;
+        }
+        .polaroid-card:hover {
+            transform: rotate(0deg) scale(1.03);
+        }
+        
+        /* Modal Styles */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 50;
+            backdrop-filter: blur(5px);
+        }
+        .modal-content {
+            background-color: #1f2937;
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px rgba(255, 165, 0, 0.5);
+            max-width: 90%;
+            width: 400px; /* Fixed width for stability */
+            text-align: center;
+            color: white;
+        }
+        
+        /* Camera Stream and Button Styling */
+        #camera-stream {
+            width: 100%;
+            max-width: 320px;
+            height: 240px;
+            background: #374151;
+            margin: 1rem auto;
+            border-radius: 0.5rem;
+            display: block;
+            transform: scaleX(-1); /* Mirror mode for user */
+        }
+
+        /* New Gift Voucher Styling */
+        .voucher-box {
+            background: linear-gradient(135deg, #1e3a8a 0%, #be185d 100%);
+            border: 2px solid #fbcfe8;
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            margin-top: 2rem;
+            box-shadow: 0 10px 30px rgba(190, 24, 93, 0.4);
+            text-align: left;
+        }
+        .voucher-title {
+            font-family: 'Playfair Display', serif;
+            font-weight: 700;
+            font-size: 1.5rem;
+            color: #fce7f3;
+            border-bottom: 1px dashed #f9a8d4;
+            padding-bottom: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        .voucher-label {
+            font-size: 0.875rem;
+            color: #f9a8d4;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .voucher-code {
+            font-family: 'monospace';
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #ffffff;
+            background-color: rgba(0, 0, 0, 0.2);
+            padding: 0.5rem 1rem;
+            border-radius: 0.375rem;
+            text-align: center;
+            letter-spacing: 0.1em;
+            margin-top: 0.25rem;
+            user-select: all;
+        }
+        .voucher-message {
+            background-color: #fdf2f8;
+            color: #831843;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            margin-top: 1rem;
+            font-style: italic;
+            white-space: pre-wrap;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 min-h-screen flex items-center justify-center p-4 text-white font-[Inter]">
+
+    <!-- Dynamic Content Container -->
+    <div id="app-container" class="max-w-xl w-full bg-gray-800 p-8 sm:p-10 rounded-xl shadow-2xl border border-yellow-700/50 flex flex-col items-center text-center">
+        <!-- Content will be injected here by JavaScript -->
+        <div class="text-gray-400">Loading festive magic...</div>
+    </div>
+
+    <!-- Heart Gesture Modal (Hidden by Default) -->
+    <div id="heart-modal" class="modal hidden">
+        <div class="modal-content">
+            <h3 class="text-3xl font-extrabold text-pink-400 mb-4 festive-text">
+                Show Me Your Heart! 🫶
+            </h3>
+            <p class="text-lg text-gray-300 mb-4">
+                To unlock your gift, a sign of commitment is needed...
+                <br>
+                <b>Make a Heart with both hands</p></b> and hold it up to the camera! 📸
+            </p>
+            <video id="camera-stream" autoplay playsinline muted></video>
+            <p id="camera-message" class="text-lg text-yellow-400 mb-4 h-12">
+                Please allow camera access...
+            </p>
+            <!-- REMOVED the unlock button for automatic reveal -->
+            <button onclick="closeHeartModal()" class="text-gray-400 text-sm mt-4">
+                Cancel
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- CORE APPLICATION STATE & DATA ---
+        let state = {
+            currentPage: 'locked', // 'locked', 'diwali-greeting', 'puzzle-1', 'new-year-gift', 'relationship-message'
+            puzzleAttempts: 0,
+            puzzleSolved: false,
+            giftUnlocked: false, // <-- ADDED THIS to prevent multiple unlocks
+            cameraStream: null, // To store the MediaStream object
+            handDetector: null,   // To store the AI model
+            detectionInterval: null, // To store the setInterval ID
+
+            // Customizable Hidden Gift/Surprise Content
+            secretGift: {
+                title: "The Sweetest New Year Promise! 🍰🐧",
+                fiveLineMessage: `
+For all the times you crave something sweet,
+Just like you, my love.
+This is a small treat,
+To remind you that you're my favorite.
+Happy New Year, my darling! ❤️`,
+                giftCardNumber: "6004860048090458",
+                giftCardPin: "235670"
+            }
+        };
+
+        const pages = {
+            'locked': () => `
+                <header class="mb-8">
+                    <h1 class="text-4xl sm:text-5xl font-extrabold text-amber-400 festive-text leading-tight">
+                        A Gift Awaits You
+                    </h1>
+                    <h2 class="text-xl sm:text-2xl font-semibold text-yellow-300 mt-2">
+                        This is locked just for you.
+                    </h2>
+                </header>
+
+                <div class="text-center space-y-6">
+                    <p class="text-lg text-gray-300 leading-relaxed puzzle-glow p-4 rounded-xl bg-gray-700/50">
+                        To unlock your surprise, please enter the magic word...
+                        <br>
+                        (Hint: 🐧 What's your favorite cute, snow-loving animal?)
+                    </p>
+
+                    <div class="flex flex-col items-center space-y-4">
+                        <input type="text" id="lock-input" placeholder="Enter the magic word..." class="w-full sm:w-2/3 text-center text-xl p-3 rounded-lg bg-gray-700 text-yellow-300 uppercase tracking-widest border border-yellow-600/50 puzzle-glow">
+                        <button onclick="checkLock()" class="gradient-button text-gray-900 font-bold py-2 px-6 rounded-full shadow-lg text-lg">
+                            Unlock
+                        </button>
+                        <p id="lock-message" class="text-red-400 h-6"></p>
+                    </div>
+                </div>
+            `,
+
+            'diwali-greeting': () => `
+                <header class="mb-8">
+                    <h1 class="text-4xl sm:text-5xl font-extrabold text-amber-400 festive-text leading-tight">
+                        Happy Diwali, My Love!
+                    </h1>
+                    <h2 class="text-xl sm:text-2xl font-semibold text-yellow-300 mt-2">
+                        Festival of Lights & New Beginnings
+                    </h2>
+                </header>
+
+                <div class="diya-container mb-8">
+                    <div class="flame"></div>
+                    <div class="diya-base"></div>
+                </div>
+
+                <div class="text-center space-y-6">
+                    <p class="text-lg text-gray-200 leading-relaxed">
+                        Dearest <b> Preya </b>, may the glow of these lights bring you immense prosperity and happiness. This Diwali marks the beginning of a special journey—our new year together.
+                    </p>
+                    <p class="text-lg font-semibold text-yellow-400">
+                        To unlock your New Year surprise, you must first light the path forward!
+                    </p>
+                    <button onclick="changePage('puzzle-1')" class="gradient-button text-gray-900 font-bold py-3 px-8 rounded-full shadow-lg mt-6 text-lg tracking-wider">
+                        Start the Surprise!
+                    </button>
+                </div>
+            `,
+
+            'puzzle-1': () => `
+                <header class="mb-8">
+                    <h1 class="text-3xl sm:text-4xl font-extrabold text-red-400 festive-text">
+                        The Light Puzzle
+                    </h1>
+                    <p class="text-gray-400 mt-2">One lock remains before the New Year surprise.</p>
+                </header>
+                
+                <div class="text-center space-y-6">
+                    <p class="text-lg text-gray-300 leading-relaxed puzzle-glow p-4 rounded-xl bg-gray-700/50">
+                        The Happy New Year in Gujarati <b> નૂતન વર્ષાભિનંદન </b>.
+                        <br>
+                        What are the <b>four English letters</b> that spell the object that brings light to a dark room?
+                    </p>
+
+                    <div class="flex flex-col items-center space-y-4">
+                        <input type="text" id="puzzle-input" placeholder="Enter the 4-letter word here..." class="w-full sm:w-2/3 text-center text-xl p-3 rounded-lg bg-gray-700 text-yellow-300 uppercase tracking-widest border border-yellow-600/50 puzzle-glow" maxlength="4">
+                        <button onclick="checkPuzzle()" class="gradient-button text-gray-900 font-bold py-2 px-6 rounded-full shadow-lg text-lg">
+                            Check My Answer
+                        </button>
+                        <p id="puzzle-message" class="text-red-400 h-6"></p>
+                    </div>
+                </div>
+            `,
+
+            'new-year-gift': () => `
+                <header class="mb-8">
+                    <h1 class="text-4xl sm:text-5xl font-extrabold text-pink-400 festive-text leading-tight">
+                        🎉 Happy New Year! 🎉
+                    </h1>
+                    <h2 class="text-xl sm:text-3xl font-semibold text-yellow-300 mt-2">
+                        Saal Mubarak, My Love!
+                    </h2>
+                </header>
+
+                <div class="diya-container mb-8">
+                    <div class="flame scale-150"></div>
+                    <div class="diya-base"></div>
+                </div>
+
+                <div class="text-center space-y-6">
+                    
+                    <h3 class="text-2xl font-bold text-amber-400 festive-text">
+                        🍰🐧 The Sweetest Polaroid Surprise!
+                    </h3>
+
+                    <!-- Zomato/Treats Promise - Polaroid Style -->
+                    <div class="polaroid-card w-full mx-auto" onclick="openHeartModal()">
+                        <div id="polaroid-image-area" class="bg-red-200 p-8 rounded-lg flex flex-col items-center justify-center h-48 sm:h-64">
+                            <span id="polaroid-icon" class="text-6xl mb-2 transition-transform duration-500">
+                                📸
+                            </span>
+                            <p id="polaroid-text" class="text-xl font-bold text-gray-800 animate-pulse">
+                                Tap/Click to Develop the Photo...
+                            </p>
+                        </div>
+                    </div>
+                    
+                    <!-- GIFT VOUCHER - Initially Hidden -->
+                    <div id="gift-voucher-reveal" class="voucher-box hidden">
+                        <h4 class="voucher-title">Zomato Cravings E-Gift Card 🍰</h4>
+                        
+                        <div class="voucher-message">
+${state.secretGift.fiveLineMessage}
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+                            <div>
+                                <label class="voucher-label">Card Number:</label>
+                                <div class="voucher-code">${state.secretGift.giftCardNumber}</div>
+                            </div>
+                            <div>
+                                <label class="voucher-label">PIN / Code:</label>
+                                <div class="voucher-code">${state.secretGift.giftCardPin}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <p id="next-step-message" class="text-xl text-gray-300 pt-4 hidden">
+                        The <b> most important </b> New Year message and your final surprise awaits...
+                    </p>
+                    
+                    <button id="final-message-button" onclick="changePage('relationship-message')" class="gradient-button text-gray-900 font-bold py-3 px-8 rounded-full shadow-lg mt-6 text-lg tracking-wider hidden">
+                        Read My Heartfelt Message
+                    </button>
+                </div>
+            `,
+            
+            'relationship-message': () => `
+                <header class="mb-6">
+                    <h1 class="text-4xl sm:text-5xl font-extrabold text-pink-400 festive-text leading-tight">
+                        The Light of My New Year
+                    </h1>
+                    <h2 class="text-xl sm:text-3xl font-semibold text-yellow-300 mt-2">
+                        A Promise and a Question
+                    </h2>
+                </header>
+
+                <div class="romantic-box mb-8">
+                    <p class="text-lg text-gray-200 leading-relaxed italic">
+                        My dearest <b> Preya </b> ❤️, as the lights of Diwali guide us into Nutan Varshabhinandan, my heart overflows with reflections on the past year, and immense **hope** ✨ for the future. You, my gorgeous woman, embody a stunning paradox: a captivating spirit contained in a delicate, petite frame of **4'11"**. Your **fair skin** 🤍 seems to glow in the candlelight, and those playful eyes, always framed so beautifully by your **specs** 👓, hold the entire world. I love watching the light catch your **silky hair** as you tilt your head in contemplation.
+
+                        I know your heart finds its deepest joy in simplicity—the majestic loneliness of the **hills** ⛰️, the awkward charm of **penguins** 🐧, the quiet hush of **snow** ❄️, and anything that qualifies as genuinely **cute** 🥰. These are the facets of you that make me want to protect and spoil you. I genuinely cherish every moment you curl up for **hugs and kisses** 🤗😘, when you let go of the world and simply let me **pamper you like a kid**. It’s in those moments I feel the purest connection to your soul. I **love you**, I **admire you**, and I wouldn't trade that vibrant, vibrant, childlike wonder for anything.
+
+                        But my admiration extends beyond the adorable, childlike joy. It’s for the strength that lies beneath it. Yes, sometimes, especially when life gets complex, we hit walls where we **don't understand each other** 😔 perfectly. Communication falters, and the grey areas of our 'situationship' sometimes lead to frustration. I need you to know that the man who craves those cuddles also needs the woman who is capable of **maturity**. I yearn for a partner who can analyze our connection, **understand difficult situations maturely** 🧠, and **take decisive action accordingly**—because I believe with every fiber of my being that you are that woman.
+
+                        This Diwali, the festival of victory and new beginnings, and this New Year, which wipes the slate clean, are the perfect moment for a fresh start. This isn't just a gift fund; it's a promise of a **future planned together** 💍. We’ve spent enough time in the shadows of "what if." I want to celebrate our next chapter in the full, unwavering light of **commitment** 💡.
+
+                        My greatest **New Year's resolution** is you. I am asking you to end the uncertainty and allow us to build a life founded on transparency, passion, and genuine partnership. We deserve the clarity and the deep joy that comes from being fully committed. My heart is open, ready, and asking for a clear, simple **'YES'** to step out of this 'situationship' and into a **full, devoted relationship** 🧑‍🤝‍🧑. Will you shine this light of commitment onto our path and make me the happiest man this Nutan Varshabhinandan?
+                    </p>
+                </div>
+                
+                <p class="pt-4 text-xl font-semibold text-yellow-400">
+                    Happy New Year, My Future,<br>
+                    <b> Your (.... ......) Kitten ❤️
+                </p>
+            `
+        };
+
+        // --- CORE FUNCTIONS ---
+
+        function changePage(pageName) {
+            state.currentPage = pageName;
+            renderPage();
+            document.getElementById('app-container').scrollTop = 0;
+        }
+
+        function renderPage() {
+            const container = document.getElementById('app-container');
+            if (pages[state.currentPage]) {
+                container.innerHTML = pages[state.currentPage]();
+            } else {
+                container.innerHTML = `<div class="text-red-500">Error: Page not found.</div>`;
+            }
+        }
+
+        function checkLock() {
+            const input = document.getElementById('lock-input');
+            const message = document.getElementById('lock-message');
+            const answer = input.value.trim().toUpperCase();
+            const correctWord = 'PENGUIN'; // The magic word!
+
+            if (answer === correctWord) {
+                message.textContent = "Welcome! Unlocking the gift...";
+                message.classList.remove('text-red-400');
+                message.classList.add('text-green-400');
+                setTimeout(() => changePage('diwali-greeting'), 1500);
+            } else {
+                message.textContent = "Sorry, that's not the magic word!";
+                input.classList.add('animate-pulse');
+                setTimeout(() => input.classList.remove('animate-pulse'), 500);
+            }
+        }
+
+        function checkPuzzle() {
+            const input = document.getElementById('puzzle-input');
+            const message = document.getElementById('puzzle-message');
+            const answer = input.value.trim().toUpperCase();
+            const correctWord = 'HOPE'; // The four-letter word that brings light to a dark room
+
+            if (answer === correctWord) {
+                message.textContent = "Correct! The New Year awaits!";
+                message.classList.remove('text-red-400');
+                message.classList.add('text-green-400');
+                state.puzzleSolved = true;
+                setTimeout(() => changePage('new-year-gift'), 1500);
+            } else {
+                state.puzzleAttempts++;
+                input.classList.add('animate-pulse');
+                setTimeout(() => input.classList.remove('animate-pulse'), 500);
+
+                if (state.puzzleAttempts < 3) {
+                    message.textContent = `Incorrect. Try again! (Attempt ${state.puzzleAttempts}/3)`;
+                } else {
+                    message.textContent = "Hint: Think of the feeling a diya brings.";
+                }
+            }
+        }
+
+        // --- CAMERA AND AI GESTURE FUNCTIONS ---
+
+        function openHeartModal() {
+            document.getElementById('heart-modal').classList.remove('hidden');
+            startCamera();
+        }
+
+        function closeHeartModal() {
+            document.getElementById('heart-modal').classList.add('hidden');
+            stopCamera();
+        }
+
+        async function startCamera() {
+            const video = document.getElementById('camera-stream');
+            const message = document.getElementById('camera-message');
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+                state.cameraStream = stream;
+                video.srcObject = stream;
+                video.onloadedmetadata = () => {
+                    video.play();
+                    // Camera is working, now load the AI model
+                    loadHandModel();
+                };
+            } catch (err) {
+                console.error("Error accessing camera: ", err);
+                message.textContent = "Camera access denied. Please allow camera.";
+                message.classList.remove('text-yellow-400');
+                message.classList.add('text-red-500');
+            }
+        }
+        
+        async function loadHandModel() {
+            const message = document.getElementById('camera-message');
+            // REMOVED button variable as it's gone
+            message.textContent = "Loading AI model... 🤖";
+            try {
+                // Ensure tfjs-backend-webgl is set
+                await tf.setBackend('webgl');
+                const model = handPoseDetection.SupportedModels.MediaPipeHands;
+                const detectorConfig = {
+                    runtime: 'mediapipe',
+                    solutionPath: 'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240',
+                    modelType: 'full', // Use 'full' for better 2-hand accuracy
+                    maxHands: 2 // Look for two hands
+                };
+                state.handDetector = await handPoseDetection.createDetector(model, detectorConfig);
+                message.textContent = "AI Ready! Make a two-hand heart ❤️";
+                message.classList.add('text-green-400');
+                
+                // Start the detection loop
+                state.detectionInterval = setInterval(detectHands, 200); // Check 5x per second
+            } catch (err) {
+                console.error("Error loading model: ", err);
+                message.textContent = "Error loading AI. Please reload.";
+                message.classList.add('text-red-500');
+            }
+        }
+
+        async function detectHands() {
+            if (!state.handDetector || state.giftUnlocked) return; // <-- Stop if already unlocked
+
+            const video = document.getElementById('camera-stream');
+            const message = document.getElementById('camera-message');
+            // REMOVED button variable
+
+            try {
+                const hands = await state.handDetector.estimateHands(video, { flipHorizontal: true });
+                const isHeart = checkTwoHandHeart(hands);
+
+                if (isHeart && !state.giftUnlocked) { // <-- Check both conditions
+                    state.giftUnlocked = true; // <-- Set lock
+                    message.textContent = "Heart Detected! ❤️ Unlocking...";
+                    message.classList.remove('text-yellow-400');
+                    message.classList.add('text-green-400');
+                    
+                    // Automatically unlock after a short delay
+                    setTimeout(() => {
+                        unlockGiftWithHeart();
+                    }, 1000); // 1-second delay to show the "Unlocked" message
+                
+                } else if (!state.giftUnlocked) {
+                    message.textContent = "AI Ready! Make a two-hand heart 🫶";
+                    message.classList.remove('text-green-400');
+                    message.classList.add('text-yellow-400');
+                }
+            } catch (err) {
+                // console.error("Detection error:", err);
+                // Fail silently to keep the loop running
+            }
+        }
+
+        function checkTwoHandHeart(hands) {
+            if (hands.length !== 2) return false; // Must have two hands
+
+            // Sort hands by left/right for consistency
+            const sortedHands = hands.sort((a, b) => a.keypoints[0].x - b.keypoints[0].x);
+            const hand1 = sortedHands[0].keypoints; // Left hand
+            const hand2 = sortedHands[1].keypoints; // Right hand
+
+            // Get key landmarks for both hands
+            const thumbTip1 = hand1[4];
+            const thumbTip2 = hand2[4];
+            const indexTip1 = hand1[8];
+            const indexTip2 = hand2[8];
+            const pinkyTip1 = hand1[20];
+            const pinkyTip2 = hand2[20];
+            
+            // Helper function to calculate 2D distance
+            const getDist = (p1, p2) => {
+                const dx = p1.x - p2.x;
+                const dy = p1.y - p2.y;
+                return Math.sqrt(dx * dx + dy * dy);
+            };
+
+            const indexTipsDistance = getDist(indexTip1, indexTip2);
+            const thumbTipsDistance = getDist(thumbTip1, thumbTip2);
+            const pinkyTipsDistance = getDist(pinkyTip1, pinkyTip2);
+
+            // 1. Index tips must be close to form the top point
+            const indexClose = indexTipsDistance < 80; // Threshold
+            
+            // 2. Thumb tips must be close to form the inner V
+            const thumbClose = thumbTipsDistance < 80; // Threshold
+
+            // 3. Pinky tips must be far apart (to form the base of the heart)
+            const pinkyFar = pinkyTipsDistance > 100; 
+
+            // 4. Index tips must be *above* (smaller Y) thumb tips
+            const indexAboveThumb = (indexTip1.y < thumbTip1.y) && (indexTip2.y < thumbTip2.y);
+            
+            return indexClose && thumbClose && pinkyFar && indexAboveThumb;
+        }
+
+        function stopCamera() {
+            if (state.cameraStream) {
+                state.cameraStream.getTracks().forEach(track => track.stop());
+                state.cameraStream = null;
+            }
+            if (state.detectionInterval) {
+                clearInterval(state.detectionInterval);
+                state.detectionInterval = null;
+            }
+            if (state.handDetector) {
+                state.handDetector.dispose();
+                state.handDetector = null;
+            }
+        }
+        
+        function unlockGiftWithHeart() {
+            // This is the trigger after the gesture is detected
+            unlockGiftCode();
+            closeHeartModal();
+        }
+
+        function unlockGiftCode() {
+            const icon = document.getElementById('polaroid-icon');
+            const text = document.getElementById('polaroid-text');
+            const imageArea = document.getElementById('polaroid-image-area');
+            
+            // 1. "Develop" the photo
+            icon.textContent = '💖'; // The Heart emoji replaces the camera
+            text.textContent = 'Promise accepted! Check below!';
+            imageArea.classList.remove('cursor-pointer');
+            imageArea.onclick = null; // Prevent repeated clicks
+
+            // 2. Reveal the hidden voucher and next step
+            document.getElementById('gift-voucher-reveal').classList.remove('hidden');
+            document.getElementById('next-step-message').classList.remove('hidden');
+            document.getElementById('final-message-button').classList.remove('hidden');
+        }
+
+        // Initialize the app on load
+        document.addEventListener('DOMContentLoaded', () => {
+            renderPage();
+        });
+    </script>
+</body>
+</html>
+
+
+
